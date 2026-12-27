@@ -1,0 +1,49 @@
+/* Меняйте только переменные. Задайте их на :root или на .ramp-field. */
+.ramp-field {
+  --_line: var(--ramp-line, #9ca3af);
+  --_focus: var(--ramp-focus, #2563eb);
+  --_text: var(--ramp-text, #1f2937);
+  --_bad: var(--ramp-bad, #dc2626);
+  --_warn: var(--ramp-warn, #c2760a);
+  --_ok: var(--ramp-ok, #0b8f63);
+  --ramp-end: 44px; /* место справа под кнопку «показать пароль» */
+  position: relative;
+  height: var(--ramp-height, 44px);
+}
+.ramp-field::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--ramp-bg, transparent);
+  border: 1px solid var(--ramp-border, #d1d5db); border-bottom: 0;
+  border-radius: var(--ramp-radius, 8px) var(--ramp-radius, 8px) 0 0;
+}
+.ramp-field:focus-within::before { border-color: var(--_focus); }
+.ramp-field > input {
+  position: absolute; left: 0; top: 0; box-sizing: border-box;
+  width: calc(100% - var(--ramp-end)); height: 100%; margin: 0; padding: 0 0 0 14px;
+  border: 0; outline: 0; box-shadow: none; background: none;
+  color: var(--_text); caret-color: var(--_focus);
+  font: 16px ui-monospace, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: 2px;
+}
+/* Родные точки прячем, только когда нарисованы свои. */
+.ramp-field[data-dots="1"] > input,
+.ramp-field[data-dots="1"] > input::selection { color: transparent; -webkit-text-fill-color: transparent; }
+.ramp-field > input:-webkit-autofill { transition: background-color 99999s; }
+.ramp-field > button {
+  position: absolute; right: 0; top: 0; z-index: 2; width: var(--ramp-end); height: 100%;
+  display: grid; place-items: center; padding: 0; border: 0; background: none;
+  color: var(--_line); cursor: pointer;
+}
+.ramp-field > button:focus-visible { outline: 2px solid var(--_focus); outline-offset: -4px; border-radius: 8px; }
+.ramp-fx { position: absolute; left: 0; top: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ramp-line { fill: none; stroke: var(--_line); stroke-width: 2; stroke-linecap: round; }
+.ramp-field:focus-within .ramp-line { stroke: var(--_focus); }
+.ramp-field:is([data-tone="weak"], [data-tone="bad"]) .ramp-line { stroke: var(--_bad); }
+.ramp-field[data-tone="medium"] .ramp-line { stroke: var(--_warn); }
+.ramp-field:is([data-tone="strong"], [data-tone="ok"]) .ramp-line { stroke: var(--_ok); }
+.ramp-dots { fill: var(--_text); }
+.ramp-dots .is-bad { fill: var(--_bad); }
+.ramp-dots .is-ok, .ramp-ball { fill: var(--_ok); }
+.ramp-ring { fill: none; stroke: var(--_ok); stroke-width: 2; }
+.ramp-check { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Полоса под полем: по ней проходит рампа. Высоту не уменьшать. */
+.ramp-hint { min-height: 42px; margin: 20px 0 4px; font-size: 14px; line-height: 1.4; }

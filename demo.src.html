@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ramp Login</title>
+<style>/*CSS*/</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:20px;padding:20px 16px;background:var(--page);font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#111827}
+body[data-theme=blue]{--page:#1F4E79;--main:#1F4E79;--ramp-focus:#2E75B6}
+body[data-theme=green]{--page:#123c33;--main:#14614f;--ramp-focus:#14614f;--ramp-radius:2px}
+body[data-theme=plum]{--page:#4a1942;--main:#7a2c6c;--ramp-focus:#7a2c6c;--ramp-radius:16px}
+form{width:min(400px,calc(100vw - 32px));background:#fff;border-radius:16px;padding:28px}
+h1{margin:0 0 18px;font-size:24px}label{display:block;font-size:14px;margin-bottom:4px}
+.t{width:100%;height:44px;padding:0 14px;margin-bottom:16px;border:1px solid #d1d5db;border-radius:var(--ramp-radius,8px);font:inherit}
+#go{width:100%;height:48px;border:0;border-radius:var(--ramp-radius,8px);background:var(--main);color:#fff;font:inherit;cursor:pointer}
+.bad{color:#b91c1c}nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;color:#fff}
+select{height:44px;font:inherit;padding:0 8px;border-radius:8px;max-width:100%}nav label{margin:0}
+</style></head><body data-theme="blue">
+<form id="f"><h1>Вход</h1>
+<label for="u">Имя пользователя</label><input class="t" id="u" value="demo" autocomplete="off">
+<label for="p">Пароль</label>
+<div class="ramp-field" id="host"><input id="p" type="password" value="demo-parol-26" autocomplete="off" aria-describedby="m"><button type="button" id="eye" aria-label="Показать пароль" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div class="ramp-hint" id="m" role="status"></div>
+<button id="go">Войти</button></form>
+<nav><label>Ответ сервера <select id="r"><option value="401">Неверный пароль<option value="200">Верный пароль<option value="429">Блокировка<option value="0">Сбой сети</select></label>
+<label>Экран <select id="s"><option value="login">Вход<option value="new">Новый пароль</select></label>
+<label>Цвета <select id="c"><option value="blue">Синий<option value="green">Зелёный<option value="plum">Сливовый</select></label></nav>
+<script type="module">
+/*JS*/
+const $ = (i) => document.getElementById(i);
+let ramp, busy = false;
+const say = (text, bad) => { $('m').textContent = text; $('m').className = 'ramp-hint' + (bad ? ' bad' : ''); };
+const label = () => ($('s').value === 'new' ? 'Создать' : 'Войти');
+const hint = () => {
+  if ($('s').value !== 'new') return say('');
+  const s = estimateStrength($('p').value);
+  say(s.pattern ? 'Слишком простой шаблон. Добавьте другие слова.' : { empty: 'Лучше длинная фраза из нескольких слов.', weak: 'Слабый. Длина важнее символов.', medium: 'Средний. Добавьте ещё слово.', strong: 'Сильный пароль.' }[s.level]);
+};
+const mount = () => { ramp?.destroy(); ramp = createRampField($('host'), { landing: $('go'), strength: $('s').value === 'new' }); $('go').textContent = label(); hint(); };
+$('p').oninput = hint;
+$('s').onchange = mount;
+$('c').onchange = () => { document.body.dataset.theme = $('c').value; };
+$('eye').onclick = () => { const on = $('p').type === 'password'; $('p').type = on ? 'text' : 'password'; $('eye').setAttribute('aria-pressed', on); };
+$('f').onsubmit = async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  busy = true; $('p').type = 'password'; $('p').readOnly = true; $('go').textContent = 'Подождите…'; say('');
+  await new Promise((r) => setTimeout(r, 600)); // здесь запрос к серверу
+  const status = $('s').value === 'new' ? 200 : Number($('r').value);
+  if (status === 200) {
+    await ramp.success();
+    $('go').textContent = 'Готово';
+    await new Promise((r) => setTimeout(r, 1500));
+    $('p').value = 'demo-parol-26'; ramp.reset(); hint();
+  } else if (status === 401) {
+    await ramp.fail();
+    $('p').value = ''; ramp.sync(); say('Неверный логин или пароль', true);
+  } else {
+    say(status === 429 ? 'Слишком много попыток. Повторите через 15 мин.' : 'Нет связи с сервером. Попробуйте ещё раз.', true);
+  }
+  busy = false; $('p').readOnly = false; $('go').textContent = label(); $('p').focus();
+};
+mount();
+</script></body></html>
