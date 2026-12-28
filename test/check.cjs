@@ -25,6 +25,32 @@ const ok = (name, pass, info = '') => { if (!pass) failed++; console.log(pass ? 
     run(async (p) => { await p.click('#eye'); const s = await st(p); ok('показать пароль: родной текст', s.dots === '0'); await p.click('#eye'); ok('скрыть пароль: точки', (await st(p)).dots === '1'); }),
     run(async (p) => { await p.selectOption('#s', 'new'); const r = []; for (const v of ['abcd', 'moroz lampa', 'moroz lampa tigr 47']) { await p.fill('#p', v); r.push((await st(p)).tone); } ok('сила пароля', r.join() === 'weak,medium,strong', r.join()); }),
     run(async (p) => { await p.fill('#p', 'x'.repeat(60)); await p.waitForTimeout(500); ok('60 символов, 375 px без прокрутки', await p.evaluate(() => document.documentElement.scrollWidth) === 375); }, { viewport: { width: 375, height: 760 } }),
+    run(async (p) => {
+      await p.fill('#p', '');
+      await p.waitForTimeout(300);
+      const empty = await p.evaluate(() => {
+        const el = document.getElementById('p');
+        const ps = getComputedStyle(el, '::placeholder');
+        return { attr: el.getAttribute('placeholder'), shown: el.matches(':placeholder-shown'), font: ps.fontFamily, inputFont: getComputedStyle(el).fontFamily, size: ps.fontSize, color: ps.color, fill: ps.webkitTextFillColor, opacity: ps.opacity };
+      });
+      const solid = (c) => !!c && c !== 'transparent' && !/(?:,|\/)\s*0(?:\.0+)?\s*\)$/.test(c); // цвет с ненулевой прозрачностью
+      ok('пустое поле: подсказка видна и шрифт не моноширинный',
+        empty.attr === 'Пароль' && empty.shown && empty.font !== empty.inputFont && !/monospace|Consolas|DejaVu Sans Mono/i.test(empty.font) && solid(empty.color) && solid(empty.fill) && parseFloat(empty.opacity) > 0,
+        JSON.stringify(empty));
+      await p.fill('#p', 'abc');
+      await p.waitForTimeout(300);
+      const filled = await p.evaluate(() => ({ shown: document.getElementById('p').matches(':placeholder-shown'), dots: document.getElementById('host').dataset.dots }));
+      ok('после ввода подсказки нет, рисуются точки', !filled.shown && filled.dots === '1', JSON.stringify(filled));
+    }),
+    run(async (p) => {
+      await p.fill('#p', 'wrong-pass-123');
+      await p.selectOption('#r', '401');
+      await p.click('#go');
+      await p.waitForFunction(() => document.getElementById('host').dataset.tone === 'bad', null, { timeout: 2000 });
+      await p.waitForTimeout(400); // середина анимации отказа (1,4 с)
+      const mid = await p.evaluate(() => ({ shown: document.getElementById('p').matches(':placeholder-shown'), tone: document.getElementById('host').dataset.tone, ro: document.getElementById('p').readOnly }));
+      ok('во время анимации отказа подсказки нет', !mid.shown && mid.tone === 'bad' && mid.ro, JSON.stringify(mid));
+    }),
   ]);
   ok('ошибок на странице нет', !errors.length, errors.join('; '));
   await b.close(); process.exit(failed ? 1 : 0);

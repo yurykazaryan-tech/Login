@@ -24,6 +24,13 @@
   color: var(--_text); caret-color: var(--_focus);
   font: 16px ui-monospace, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: 2px;
 }
+/* Подсказка — обычным текстом, не моноширинным шрифтом точек. Браузер сам скрывает её при непустом поле. */
+.ramp-field > input::placeholder {
+  font-family: var(--ramp-placeholder-font, system-ui, sans-serif);
+  font-size: var(--ramp-placeholder-size, 14px);
+  color: var(--ramp-placeholder, #9ca3af);
+  letter-spacing: normal; opacity: 1;
+}
 /* Родные точки прячем, только когда нарисованы свои. */
 .ramp-field[data-dots="1"] > input,
 .ramp-field[data-dots="1"] > input::selection { color: transparent; -webkit-text-fill-color: transparent; }

@@ -15,6 +15,7 @@ interface Props {
   readOnly?: boolean;
   required?: boolean;
   minLength?: number;
+  placeholder?: string;
   describedBy?: string;
   showIcon: ReactNode;
   hideIcon: ReactNode;
@@ -23,7 +24,7 @@ interface Props {
 
 export default function RampPasswordField({
   id, value, onChange, autoComplete, landing, strength = false, readOnly, required, minLength,
-  describedBy, showIcon, hideIcon, ref,
+  placeholder, describedBy, showIcon, hideIcon, ref,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -51,7 +52,7 @@ export default function RampPasswordField({
       <input
         ref={input} id={id} name={id} type={visible ? 'text' : 'password'} value={value}
         onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete}
-        readOnly={readOnly} required={required} minLength={minLength} aria-describedby={describedBy}
+        readOnly={readOnly} required={required} minLength={minLength} placeholder={placeholder} aria-describedby={describedBy}
       />
       <button type="button" onClick={() => setVisible((v) => !v)} aria-pressed={visible}
         aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}>
